@@ -20,10 +20,25 @@ export const INSTAGRAM_HIDE_JS = `
     return SUGGESTED_PATTERNS.some(p => lower.includes(p));
   }
 
+  let endOfFeedInserted = false;
+
   function removeElement(el) {
     if (el && el.parentNode) {
       el.style.display = 'none';
     }
+  }
+
+  function createEndOfFeedBanner() {
+    if (endOfFeedInserted) return null;
+    endOfFeedInserted = true;
+    const banner = document.createElement('div');
+    banner.id = 'focused-end-of-feed';
+    banner.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,0.03) 100%);border-top:1px solid rgba(0,0,0,0.1);margin-top:16px;';
+    banner.innerHTML = '<div style="font-size:48px;margin-bottom:16px;">✓</div>' +
+      '<div style="font-size:18px;font-weight:600;margin-bottom:8px;color:#262626;">You\\'re all caught up</div>' +
+      '<div style="font-size:14px;color:#8e8e8e;max-width:280px;">You\\'ve seen all new posts from people you follow. Time to do something else!</div>' +
+      '<div style="margin-top:24px;font-size:13px;color:#c7c7c7;">— Focused Instagram —</div>';
+    return banner;
   }
 
   function hideSuggestedContent() {
@@ -43,13 +58,26 @@ export const INSTAGRAM_HIDE_JS = `
         for (let i = 0; i < 8 && container; i++) {
           const parent = container.parentElement;
           if (!parent) break;
-          // Stop at article boundaries or main feed container
           if (parent.tagName === 'ARTICLE' || parent.tagName === 'MAIN' || parent.role === 'main') {
             break;
           }
-          // If this looks like a section container (has siblings that are posts), hide it
           if (container.nextElementSibling || container.previousElementSibling) {
             removeElement(container);
+            // Insert end-of-feed banner before the hidden suggested content
+            if (!endOfFeedInserted) {
+              const banner = createEndOfFeedBanner();
+              if (banner) {
+                container.parentElement.insertBefore(banner, container);
+              }
+            }
+            // Also hide all subsequent siblings (suggested posts that follow)
+            let sibling = container.nextElementSibling;
+            while (sibling) {
+              if (sibling.id !== 'focused-end-of-feed') {
+                sibling.style.display = 'none';
+              }
+              sibling = sibling.nextElementSibling;
+            }
             break;
           }
           container = parent;
