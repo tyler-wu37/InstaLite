@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Settings } from "lucide-react";
 
 const InstagramWebView = () => {
+  const navigate = useNavigate();
   const [showInfo, setShowInfo] = useState(true);
 
   // Instagram blocks iframes with X-Frame-Options, so in a PWA context
@@ -10,6 +13,17 @@ const InstagramWebView = () => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
       <div className="w-full max-w-md space-y-6 text-center">
+        {/* Settings button */}
+        <div className="flex justify-end">
+          <button
+            onClick={() => navigate("/settings")}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label="Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        </div>
+
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-[hsl(270,60%,55%)] via-[hsl(330,80%,55%)] to-[hsl(30,90%,55%)]">
           <svg
             viewBox="0 0 24 24"
