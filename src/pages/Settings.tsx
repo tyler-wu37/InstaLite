@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -10,7 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { loadSettings, saveSettings, type FocusedSettings } from "@/lib/settings";
-import { ArrowLeft } from "lucide-react";
+import { downloadUserscript, generateUserscript } from "@/lib/userscript";
+import { ArrowLeft, Check, Copy, Download } from "lucide-react";
 
 const QUOTE_STYLES: { value: FocusedSettings["quoteStyle"]; label: string; description: string }[] = [
   { value: "mindfulness", label: "Mindfulness", description: "Calm, present-moment quotes" },
@@ -31,11 +33,27 @@ const BLOCKING_RULES: { key: keyof FocusedSettings; label: string; description: 
 const Settings = () => {
   const navigate = useNavigate();
   const [settings, setSettings] = useState<FocusedSettings>(loadSettings);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [copying, setCopying] = useState(false);
+  const userscript = generateUserscript(settings);
 
   const updateSetting = <K extends keyof FocusedSettings>(key: K, value: FocusedSettings[K]) => {
     const next = { ...settings, [key]: value };
     setSettings(next);
     saveSettings(next);
+    setCopyStatus("idle");
+  };
+
+  const copyUserscript = async () => {
+    setCopying(true);
+    try {
+      await navigator.clipboard.writeText(userscript);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    } finally {
+      setCopying(false);
+    }
   };
 
   return (
@@ -129,6 +147,37 @@ const Settings = () => {
             </div>
           )}
         </div>
+
+        <section className="space-y-4 border-t border-border pt-6" aria-labelledby="userscript-heading">
+          <h2 id="userscript-heading" className="font-semibold text-foreground">Tampermonkey userscript</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={copyUserscript} disabled={copying}>
+              {copyStatus === "copied" ? <Check /> : <Copy />}
+              {copyStatus === "copied" ? "Copied" : "Copy userscript"}
+            </Button>
+            <Button variant="outline" onClick={() => downloadUserscript(userscript)}>
+              <Download /> Download .user.js
+            </Button>
+          </div>
+          <p role="status" className="text-xs text-muted-foreground">
+            {copyStatus === "failed"
+              ? "Clipboard unavailable. Select and copy the script below, or download the file."
+              : copyStatus === "copied"
+                ? "Userscript copied to clipboard."
+                : "Includes your saved settings. Replace your installed script after changing them."}
+          </p>
+          <details className="text-sm text-foreground">
+            <summary className="cursor-pointer">View userscript</summary>
+            <textarea
+              aria-label="Generated Tampermonkey userscript"
+              readOnly
+              value={userscript}
+              spellCheck={false}
+              onFocus={(event) => event.currentTarget.select()}
+              className="mt-3 h-64 w-full rounded-md border border-input bg-background p-3 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </details>
+        </section>
 
         {/* Info */}
         <p className="text-center text-xs text-muted-foreground">
